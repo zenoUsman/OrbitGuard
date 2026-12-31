@@ -145,12 +145,25 @@ export function ContractClient({ initialSnapshot }: { initialSnapshot: VaultSnap
       setInspectResult(
         JSON.stringify(
           lease,
-          (_key, val) => (typeof val === "bigint" ? val.toString() : val),
+          (_key, val) => {
+            if (typeof val === "bigint") return val.toString();
+            if (val instanceof Uint8Array) {
+              return `0x${Array.from(val, (b) => b.toString(16).padStart(2, "0")).join("")}`;
+            }
+            return val;
+          },
           2,
         ),
       );
-    } catch {
-      setInspectError(`Lease #${idNum} was not found on-chain yet.`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      if (msg.includes("Error(Contract, #4)") || msg.includes("LeaseNotFound")) {
+        setInspectError(
+          `Lease #${idNum} does not exist on contract ${contractId.slice(0, 6)}...${contractId.slice(-5)} yet. Create a lease on /leases with Freighter first.`,
+        );
+      } else {
+        setInspectError(msg || `Could not read lease #${idNum} from Stellar Testnet RPC.`);
+      }
     } finally {
       setInspectBusy(false);
     }
