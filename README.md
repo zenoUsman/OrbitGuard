@@ -2,9 +2,9 @@
 
 **Give AI agents task-scoped spending leases on Stellar with quote-binding, a price-spike circuit breaker, and a live attack lab.**
 
-Today, letting an AI agent pay APIs over HTTP `x402` means choosing between constant manual approvals or handing over a wallet that a bug, prompt injection, or shady endpoint can drain. OrbitGuard turns that into a rule-locked session: mint a time-boxed Intent Lease (total budget, per-call cap, spike tolerance, and approved merchants), let the agent request real HTTP `402` quotes (verified against on-chain nonces and price rules), settle valid calls with receipts, and test every attack directly in the built-in Attack Lab. Judges click 4 attack buttons and watch the Soroban policy reject drains, rogue merchants, price spikes, and replays live — no manual CLI setup needed.
+Today, letting an AI agent pay APIs over HTTP `x402` means choosing between constant manual approvals or handing over a wallet that a bug, prompt injection, or shady endpoint can drain. OrbitGuard turns that into a rule-locked session: mint a time-boxed Intent Lease (total budget, per-call cap, spike tolerance, and approved merchants), let the agent request real HTTP `402` quotes (verified against on-chain nonces and price rules), settle valid calls with receipts, and test every attack directly in the built-in Attack Lab. Judges click 4 attack buttons and watch the Soroban policy reject drains, rogue merchants, price spikes, and replays live no manual CLI setup needed.
 
-- **Live app:** Pending deployment (`http://localhost:3000` locally)
+- **Live app:** https://orbit-guard-alpha.vercel.app
 - **Testnet contract:** [`CDTZX5WC2JALTNJBWZUAEJT5SWRPU5ANO7WKDJ2YU4BMNP5B52EGQV2E`](https://stellar.expert/explorer/testnet/contract/CDTZX5WC2JALTNJBWZUAEJT5SWRPU5ANO7WKDJ2YU4BMNP5B52EGQV2E)
 - **Track:** Agent Payments & Smart Accounts · Stellar Hacks: Full Orbit
 - Built on [Stellar / Soroban](https://stellar.org/soroban) · HTTP `x402` Payment Required protocol
@@ -17,7 +17,7 @@ Today, letting an AI agent pay APIs over HTTP `x402` means choosing between cons
 
 1. **Mint a task-scoped Intent Lease.** In the Lease Builder, the owner sets a job name, asset (`USDC` or `EURC`), total budget, per-call cap, reference price, price-spike tolerance, expiration TTL, and approved merchant addresses.
 2. **Receive a real HTTP `402` quote.** When the agent calls `/api/x402/resource`, the server responds with HTTP `402 Payment Required` and a structured quote containing `merchant`, `assetCode`, `amountStroops`, `resourceHash`, `nonce`, and `expiresAt`.
-3. **Enforce policy & circuit breakers.** OrbitGuard checks global freeze, lease status, TTL, quote expiry, replay nonce, merchant allowlist, total budget, velocity burst limit, and the price-spike circuit breaker — if an approved API suddenly jumps above the lease's reference tolerance, the lease auto-pauses and emits a `paused` event instead of reverting its pause state.
+3. **Enforce policy & circuit breakers.** OrbitGuard checks global freeze, lease status, TTL, quote expiry, replay nonce, merchant allowlist, total budget, velocity burst limit, and the price-spike circuit breaker if an approved API suddenly jumps above the lease's reference tolerance, the lease auto-pauses and emits a `paused` event instead of reverting its pause state.
 4. **Verify every defense in the Attack Lab.** Next to the normal `x402` flow, judges can trigger over-budget drains, rogue merchants, a 4.5× price-spike trap, and replayed invoices, watching the 3D Orbital Guard Ring shift state and logging every proof in the Audit Feed.
 
 ## How the x402 API is used
