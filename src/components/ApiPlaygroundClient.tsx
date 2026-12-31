@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, CheckCircle2, Copy, Play, RefreshCw, XCircle } from "lucide-react";
 import {
   APPROVED_MERCHANTS,
@@ -10,6 +10,7 @@ import {
   type VaultSnapshot,
 } from "@/lib/types";
 import { SiteShell } from "./SiteShell";
+import { useWallet } from "./WalletContext";
 
 interface EndpointSpec {
   id: string;
@@ -143,9 +144,39 @@ interface ApiResponseState {
 }
 
 export function ApiPlaygroundClient({ initialSnapshot }: { initialSnapshot: VaultSnapshot }) {
+  const wallet = useWallet();
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [selectedId, setSelectedId] = useState(ENDPOINTS[0].id);
   const selected = ENDPOINTS.find((ep) => ep.id === selectedId) ?? ENDPOINTS[0];
+
+  useEffect(() => {
+    const qs = wallet.address ? `?owner=${encodeURIComponent(wallet.address)}` : "";
+    fetch(`/api/state${qs}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.ok && d.snapshot) {
+          setSnapshot(d.snapshot);
+          const firstLease = d.snapshot.leases?.[0];
+          if (firstLease) {
+            setPayLeaseId(firstLease.id);
+            setPatchLeaseId(firstLease.id);
+            setPayAsset(firstLease.assetCode);
+            setBodyText(
+              buildPayBody({
+                leaseId: firstLease.id,
+                scenario: "normal",
+                merchantAddress: APPROVED_MERCHANTS[0].address,
+                amountUsd: 0.1,
+                assetCode: firstLease.assetCode,
+                nonce: `nonce-${Date.now()}`,
+                expiresInSecs: 300,
+              }),
+            );
+          }
+        }
+      })
+      .catch(() => { });
+  }, [wallet.address]);
 
   // Visual form state for POST /api/pay
   const [payLeaseId, setPayLeaseId] = useState<number>(initialSnapshot.leases[0]?.id ?? 1);
@@ -386,14 +417,14 @@ export function ApiPlaygroundClient({ initialSnapshot }: { initialSnapshot: Vaul
 
   const failedIndex = response?.errorCode
     ? POLICY_CHECKS.findIndex(
-        (c) =>
-          c.code === response.errorCode ||
-          (c.code === "LeaseFrozen" &&
-            (response.errorCode === "LeasePaused" || response.errorCode === "LeaseExpired")) ||
-          (c.code === "ExceedsUnitPriceCap" &&
-            (response.errorCode === "ExceedsLeaseBudget" ||
-              response.errorCode === "VelocityTrip")),
-      )
+      (c) =>
+        c.code === response.errorCode ||
+        (c.code === "LeaseFrozen" &&
+          (response.errorCode === "LeasePaused" || response.errorCode === "LeaseExpired")) ||
+        (c.code === "ExceedsUnitPriceCap" &&
+          (response.errorCode === "ExceedsLeaseBudget" ||
+            response.errorCode === "VelocityTrip")),
+    )
     : -1;
 
   return (
@@ -419,21 +450,19 @@ export function ApiPlaygroundClient({ initialSnapshot }: { initialSnapshot: Vaul
                   key={ep.id}
                   type="button"
                   onClick={() => selectEndpoint(ep)}
-                  className={`w-full rounded-xl border p-3.5 text-left transition ${
-                    active
+                  className={`w-full rounded-xl border p-3.5 text-left transition ${active
                       ? "border-[var(--orbit-blue)] bg-[var(--orbit-blue-soft)]/50"
                       : "border-[var(--border-subtle)] bg-[var(--surface)] hover:border-[var(--border-strong)]"
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center gap-2">
                     <span
-                      className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold ${
-                        ep.method === "GET"
+                      className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold ${ep.method === "GET"
                           ? "bg-[var(--guard-emerald-soft)] text-[var(--guard-emerald)]"
                           : ep.method === "POST"
                             ? "bg-[var(--orbit-blue-soft)] text-[var(--orbit-blue)]"
                             : "bg-[var(--amber-pause-soft)] text-[var(--amber-pause)]"
-                      }`}
+                        }`}
                     >
                       {ep.method}
                     </span>
@@ -677,13 +706,12 @@ export function ApiPlaygroundClient({ initialSnapshot }: { initialSnapshot: Vaul
                 {response && (
                   <div className="flex items-center gap-2 font-mono text-xs">
                     <span
-                      className={`rounded-full px-2.5 py-0.5 font-semibold ${
-                        response.status >= 200 && response.status < 300
+                      className={`rounded-full px-2.5 py-0.5 font-semibold ${response.status >= 200 && response.status < 300
                           ? "bg-[var(--guard-emerald-soft)] text-[var(--guard-emerald)]"
                           : response.status === 402 || response.status === 409
                             ? "bg-[var(--amber-pause-soft)] text-[var(--amber-pause)]"
                             : "bg-[var(--trip-crimson-soft)] text-[var(--trip-crimson)]"
-                      }`}
+                        }`}
                     >
                       HTTP {response.status}
                     </span>
@@ -703,13 +731,12 @@ export function ApiPlaygroundClient({ initialSnapshot }: { initialSnapshot: Vaul
                     return (
                       <div
                         key={check.code}
-                        className={`flex items-center gap-1.5 text-xs ${
-                          failed
+                        className={`flex items-center gap-1.5 text-xs ${failed
                             ? "font-semibold text-[var(--trip-crimson)]"
                             : passed
                               ? "text-[var(--guard-emerald)]"
                               : "text-[var(--ink-muted)]"
-                        }`}
+                          }`}
                       >
                         {failed ? (
                           <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
