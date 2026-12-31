@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #f4f6f9;
+  --surface: #ffffff;
+  --surface-subtle: #edf1f6;
+  --border-subtle: #d8e0ea;
+  --border-strong: #b9c5d6;
+  --ink-primary: #0e1a2b;
+  --ink-muted: #506076;
+  --orbit-blue: #1b4fd8;
+  --orbit-blue-soft: #e8efff;
+  --guard-emerald: #0b875b;
+  --guard-emerald-soft: #e5f6ef;
+  --amber-pause: #a96009;
+  --amber-pause-soft: #fdf2e3;
+  --trip-crimson: #c22536;
+  --trip-crimson-soft: #fcebef;
+}
+
+@theme inline {
+  --font-display: var(--font-plus-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: var(--font-plus-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), "IBM Plex Mono", ui-monospace, monospace;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--orbit-blue);
+  outline-offset: 2px;
+}
+
+.hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(14, 26, 43, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(14, 26, 43, 0.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
