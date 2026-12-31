@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, PlayCircle } from "lucide-react";
 import {
   formatUsd,
@@ -12,6 +12,7 @@ import {
 } from "@/lib/types";
 import type { ShieldState } from "./OrbitGuardScene";
 import { SiteShell } from "./SiteShell";
+import { useWallet } from "./WalletContext";
 
 const OrbitGuardScene = dynamic(
   () => import("./OrbitGuardScene").then((m) => m.OrbitGuardScene),
@@ -80,8 +81,24 @@ interface LabResult {
 }
 
 export function AttackLabClient({ initialSnapshot }: { initialSnapshot: VaultSnapshot }) {
+  const wallet = useWallet();
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [selectedLeaseId, setSelectedLeaseId] = useState(initialSnapshot.leases[0]?.id ?? 1);
+
+  useEffect(() => {
+    const qs = wallet.address ? `?owner=${encodeURIComponent(wallet.address)}` : "";
+    fetch(`/api/state${qs}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.ok && d.snapshot) {
+          setSnapshot(d.snapshot);
+          if (d.snapshot.leases?.[0]?.id) {
+            setSelectedLeaseId(d.snapshot.leases[0].id);
+          }
+        }
+      })
+      .catch(() => {});
+  }, [wallet.address]);
   const [flashShield, setFlashShield] = useState<ShieldState | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [labResult, setLabResult] = useState<LabResult | null>(null);

@@ -83,7 +83,7 @@ export async function POST(req: Request) {
   return NextResponse.json({
     ok: true,
     lease: newLease,
-    snapshot: buildSnapshot(),
+    snapshot: buildSnapshot(data.ownerAddress),
   });
 }
 
@@ -169,6 +169,6 @@ export async function PATCH(req: Request) {
   return NextResponse.json({
     ok: true,
     lease,
-    snapshot: buildSnapshot(),
+    snapshot: buildSnapshot(lease.ownerAddress),
   });
 }

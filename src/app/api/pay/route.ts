@@ -101,7 +101,7 @@ export async function POST(req: Request) {
             }
           : null,
       auditEntry,
-      snapshot: buildSnapshot(),
+      snapshot: buildSnapshot(lease.ownerAddress),
     },
     { status },
   );

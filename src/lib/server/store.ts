@@ -337,22 +337,44 @@ function rowToAudit(row: Record<string, unknown>): AuditEntry {
   };
 }
 
-export function buildSnapshot(): VaultSnapshot {
+export function buildSnapshot(ownerFilter?: string): VaultSnapshot {
   const db = getSqlite();
   const contractId = process.env.STELLAR_CONTRACT_ID?.trim() || null;
   const forceSandbox = process.env.ORBITGUARD_SANDBOX_MODE !== "false";
   const serverTime = Math.floor(Date.now() / 1000);
 
+  const scopeData = (allLeases: IntentLease[], allAudit: AuditEntry[]) => {
+    if (!ownerFilter) {
+      // Unconnected public demo view: only show unowned sample leases & their events.
+      const pubLeases = allLeases.filter((l) => !l.ownerAddress);
+      const pubIds = new Set(pubLeases.map((l) => l.id));
+      return {
+        leases: pubLeases,
+        auditLog: allAudit.filter((a) => a.leaseId === 0 || pubIds.has(a.leaseId)).slice(0, 80),
+      };
+    }
+    const ownedLeases = allLeases.filter((l) => l.ownerAddress === ownerFilter);
+    const ownedIds = new Set(ownedLeases.map((l) => l.id));
+    return {
+      leases: ownedLeases,
+      auditLog: allAudit.filter((a) => a.leaseId === 0 || ownedIds.has(a.leaseId)).slice(0, 80),
+    };
+  };
+
   if (!db) {
     const data = readJsonStore();
+    const scoped = scopeData(
+      data.leases.map((l) => ({ ...l, allowedMerchants: [...l.allowedMerchants] })),
+      data.auditLog,
+    );
     return {
       globalFrozen: data.globalFrozen,
       network: contractId && !forceSandbox ? "testnet" : "sandbox",
       storageMode: "sqlite",
       contractId,
       vaultBalanceStroops: data.vaultBalanceStroops,
-      leases: data.leases.map((l) => ({ ...l, allowedMerchants: [...l.allowedMerchants] })),
-      auditLog: data.auditLog.slice(0, 80),
+      leases: scoped.leases,
+      auditLog: scoped.auditLog,
       lastNonce: data.lastNonce,
       serverTime,
     };
@@ -363,11 +385,12 @@ export function buildSnapshot(): VaultSnapshot {
     .prepare("SELECT value FROM meta WHERE key = ?")
     .get("vault_balance_stroops");
   const lastNonceRow = db.prepare("SELECT value FROM meta WHERE key = ?").get("last_nonce");
-  const leases = db.prepare("SELECT * FROM leases ORDER BY id DESC").all().map(rowToLease);
-  const auditLog = db
-    .prepare("SELECT * FROM audit_log ORDER BY timestamp DESC, rowid DESC LIMIT 80")
+  const allLeases = db.prepare("SELECT * FROM leases ORDER BY id DESC").all().map(rowToLease);
+  const allAudit = db
+    .prepare("SELECT * FROM audit_log ORDER BY timestamp DESC, rowid DESC LIMIT 200")
     .all()
     .map(rowToAudit);
+  const scoped = scopeData(allLeases, allAudit);
 
   return {
     globalFrozen: String(frozenRow?.value ?? "0") === "1",
@@ -375,8 +398,8 @@ export function buildSnapshot(): VaultSnapshot {
     storageMode: "sqlite",
     contractId,
     vaultBalanceStroops: Number(balanceRow?.value ?? 250 * STROOPS_PER_UNIT),
-    leases,
-    auditLog,
+    leases: scoped.leases,
+    auditLog: scoped.auditLog,
     lastNonce: lastNonceRow?.value ? String(lastNonceRow.value) : null,
     serverTime,
   };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ExternalLink, Lock, PauseCircle, PlayCircle, Wallet } from "lucide-react";
 import {
   submitOnChainCreateLease,
@@ -22,6 +22,16 @@ export function LeasesClient({
 }) {
   const wallet = useWallet();
   const [snapshot, setSnapshot] = useState(initialSnapshot);
+
+  useEffect(() => {
+    const qs = wallet.address ? `?owner=${encodeURIComponent(wallet.address)}` : "";
+    fetch(`/api/state${qs}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.ok && d.snapshot) setSnapshot(d.snapshot);
+      })
+      .catch(() => {});
+  }, [wallet.address]);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ kind: "ok" | "err"; text: string; url?: string } | null>(
     null,

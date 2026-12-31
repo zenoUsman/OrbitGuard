@@ -1,14 +1,26 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Download, ExternalLink } from "lucide-react";
 import { formatUsd, shortHash, type AuditEntry, type VaultSnapshot } from "@/lib/types";
 import { SiteShell } from "./SiteShell";
+import { useWallet } from "./WalletContext";
 
 export function AuditClient({ initialSnapshot }: { initialSnapshot: VaultSnapshot }) {
+  const wallet = useWallet();
   const [snapshot, setSnapshot] = useState(initialSnapshot);
   const [filter, setFilter] = useState<"ALL" | AuditEntry["outcome"]>("ALL");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const qs = wallet.address ? `?owner=${encodeURIComponent(wallet.address)}` : "";
+    fetch(`/api/state${qs}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.ok && d.snapshot) setSnapshot(d.snapshot);
+      })
+      .catch(() => {});
+  }, [wallet.address]);
 
   const counts = useMemo(() => {
     return {
@@ -26,7 +38,8 @@ export function AuditClient({ initialSnapshot }: { initialSnapshot: VaultSnapsho
   const refresh = async () => {
     setBusy(true);
     try {
-      const res = await fetch("/api/state", { cache: "no-store" });
+      const qs = wallet.address ? `?owner=${encodeURIComponent(wallet.address)}` : "";
+      const res = await fetch(`/api/state${qs}`, { cache: "no-store" });
       const data = await res.json();
       if (res.ok && data.snapshot) setSnapshot(data.snapshot);
     } finally {
