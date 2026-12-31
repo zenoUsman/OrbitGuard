@@ -47,7 +47,7 @@ Server secrets stay inside `server-only` modules (`src/lib/server/store.ts`, `sr
 Requires Node.js `>=20` and npm (Rust + `cargo` for Soroban contract tests).
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/zenoUsman/OrbitGuard.git
 cd hackathon
 npm install
 cp .env.example .env # optional: set STELLAR_CONTRACT_ID for testnet mode
@@ -89,4 +89,4 @@ tests/                   Vitest unit tests mirroring contract invariants
 
 ## Notes
 
-OrbitGuard is a hackathon build for Stellar Hacks: Full Orbit. By default it runs in deterministic policy-sandbox mode so anyone can test every lease rule and attack vector immediately without funding a wallet; setting `STELLAR_CONTRACT_ID` and `ORBITGUARD_SANDBOX_MODE=false` targets Stellar testnet. Screenshot assets under `docs/` are pending final capture from the deployed build.
+OrbitGuard is a hackathon build for Stellar Hacks: Full Orbit. By default it runs in deterministic policy-sandbox mode so anyone can test every lease rule and attack vector immediately without funding a wallet; setting `STELLAR_CONTRACT_ID` and `ORBITGUARD_SANDBOX_MODE=false` targets Stellar testnet.
