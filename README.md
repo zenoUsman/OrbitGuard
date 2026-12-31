@@ -11,7 +11,7 @@ Today, letting an AI agent pay APIs over HTTP `x402` means choosing between cons
 
 | Attack Lab | Lease Builder | Audit Feed |
 |---|---|---|
-| ![OrbitGuard Attack Lab](docs/attack-lab.jpg) | ![OrbitGuard Lease Builder](docs/lease-builder.jpg) | ![OrbitGuard Audit Feed](docs/audit-feed.jpg) |
+| ![OrbitGuard Attack Lab](docs/attack-lab.png) | ![OrbitGuard Lease Builder](docs/lease-builder.png) | ![OrbitGuard Audit Feed](docs/audit-feed.png) |
 
 ## How it works
 
